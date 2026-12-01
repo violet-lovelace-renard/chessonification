@@ -21,6 +21,7 @@ class App:
         """Create a new app instance."""
         pygame.init()
 
+        self.running: bool = False
         self.screen: pygame.Surface = pygame.display.set_mode(flags=pygame.FULLSCREEN)
         self.clock: pygame.Clock = pygame.time.Clock()
 
@@ -40,8 +41,8 @@ class App:
 
         self.running = True
         while self.running:
-            self.update()
-            self.render()
+            self._update()
+            self._render()
             self.sonifier.tick()
     
             pygame.display.flip()
@@ -49,7 +50,12 @@ class App:
 
         return self
 
-    def update(self) -> None:
+    def close(self) -> None:
+        """Frees resources held by this app instance."""
+
+        pygame.quit()
+
+    def _update(self) -> None:
         """Handle controls and OS-level app interactions."""
         
         for event in pygame.event.get():
@@ -65,7 +71,7 @@ class App:
 
         self.hoveredSquare = self._squareOfPoint(pygame.mouse.get_pos())
 
-    def render(self) -> None:
+    def _render(self) -> None:
         """Draw a new frame containing the background and board state."""
 
         self.screen.fill(COLOR_BACKGROUND)
@@ -83,11 +89,6 @@ class App:
         self._drawTurnIndicator()
 
         self._setCursor()
-
-    def close(self) -> None:
-        """Frees resources held by this app instance."""
-
-        pygame.quit()
 
     def _handleRightClick(self) -> None:
         # Deselect any held piece and cancel promotion.
