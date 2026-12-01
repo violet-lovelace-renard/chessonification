@@ -7,6 +7,7 @@ Usage:
 
 import chess
 import pygame
+import sys
 
 from sonify import Sonifier
 from constants import *
@@ -48,6 +49,10 @@ class App:
             pygame.display.flip()
             self.clock.tick(FPS)
 
+        return self
+
+    def export(self, text: bool=True, sheet: bool=False, midi:bool=False) -> App:
+        self.sonifier.export(text, sheet, midi)
         return self
 
     def close(self) -> None:
@@ -326,7 +331,11 @@ class App:
 def main() -> None:
     """The entry point. Launches the game, GUI, and starts sonifying."""
 
-    App().mainloop().close()
+    text = "-t" in sys.argv
+    sheet = "-s" in sys.argv
+    midi = "-m" in sys.argv
+
+    App().mainloop().export(text, sheet, midi).close()
 
 if __name__ == "__main__":
     main()

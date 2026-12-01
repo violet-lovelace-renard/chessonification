@@ -28,6 +28,7 @@ class Sonifier:
 
         self.measure: Sonifier.Measure
         self.measureEvents: list[list[Sonifier.Event]]
+        self.history: list[Sonifier.Measure] = []
         self._generateMeasure()
 
     def tick(self) -> None:
@@ -54,12 +55,46 @@ class Sonifier:
             self.ticks = 0
             self._generateMeasure()
 
-    def _generateMeasure(self) -> None:
-        self.measure = self.Measure()
-        for i in range(8):
-            self.measure.addNote(5, self.Note(42, i * 2, 1))
+    def export(self, text: bool=True, sheet: bool=False, midi: bool=False) -> None:
+        part = m21.stream.Part()
+        part.append(m21.clef.PercussionClef())
+        part.append(m21.meter.TimeSignature("4/4"))
 
-        self.measureEvents = self.measure.asEvents()
+        instrument = m21.instrument.Instrument("Drums")
+        instrument.instrumentAbbreviation = "Drums"
+        part.append(instrument)
+
+        for measure in self.history:
+            m = m21.stream.Measure()
+            for index, note in enumerate(measure.notesPerPiece[5]):
+                m.insert(m21.note.Unpitched(displayName="G5",
+                                            storedInstrument=m21.instrument.HiHatCymbal(),
+                                            quarterLength=1/4,
+                                            notehead="x",
+                                            offset=index*1/2))
+            m.makeRests(inPlace=True, fillGaps=True)
+            part.append(m)
+
+        score = m21.stream.Score([part])
+        score.insert(0, m21.metadata.Metadata())
+        score.metadata.title = "Refrain of Kings"
+        score.metadata.composer = "Anne, Gabriel, and Violet"
+
+        if text:
+            score.show("text")
+        if sheet:
+            score.write(fp="out.xml")
+        if midi:
+            score.write("midi", fp="out.midi")
+
+    def _generateMeasure(self) -> None:
+        m = self.Measure()
+        for i in range(8):
+            m.addNote(5, self.Note(42, i * 2, 1))  # Closed hi-hat
+
+        self.measure = m
+        self.measureEvents = m.asEvents()
+        self.history.append(m)
 
     class Note:
         """Always exists in the context of a particular instrument."""
