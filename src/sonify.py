@@ -64,16 +64,16 @@ class Sonifier:
         instrument.instrumentAbbreviation = "Drums"
         part.append(instrument)
 
-        for measure in self.history:
-            m = m21.stream.Measure()
+        for measureNumber, measure in enumerate(self.history):
             for index, note in enumerate(measure.notesPerPiece[5]):
-                m.insert(m21.note.Unpitched(displayName="G5",
-                                            storedInstrument=m21.instrument.HiHatCymbal(),
-                                            quarterLength=1/4,
-                                            notehead="x",
-                                            offset=index*1/2))
-            m.makeRests(inPlace=True, fillGaps=True)
-            part.append(m)
+                part.insert(m21.note.Unpitched(displayName="G5",
+                                               storedInstrument=m21.instrument.HiHatCymbal(),
+                                               quarterLength=1/4,
+                                               notehead="x",
+                                               offset=measureNumber * 4 + index*1/2))
+
+        part.makeMeasures(inPlace=True)
+        part.makeRests(inPlace=True)
 
         score = m21.stream.Score([part])
         score.insert(0, m21.metadata.Metadata())
