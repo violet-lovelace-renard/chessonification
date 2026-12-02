@@ -10,6 +10,7 @@ import music21 as m21
 from pygame import midi
 
 from constants import *
+from m21helper import *
 
 class Sonifier:
     """
@@ -65,12 +66,22 @@ class Sonifier:
         part.append(instrument)
 
         for measureNumber, measure in enumerate(self.history):
-            for index, chord in enumerate(measure.chordsPerPiece[5]):
-                part.insert(m21.note.Unpitched(displayName="G5",
-                                               storedInstrument=m21.instrument.HiHatCymbal(),
-                                               quarterLength=1/4,
-                                               notehead="x",
-                                               offset=measureNumber * 4 + index*1/2))
+            for chord in measure.chordsPerPiece[DICT_INDICES["p"]]:
+                absoluteOffset = measureNumber * 4 + chord.onset / 4
+                quarterLength = chord.duration / 4
+                notes = [makeDrumNote(pitch, absoluteOffset, quarterLength)
+                         for pitch in chord.pitches]
+                if len(notes) > 0:
+                    part.insert(m21.percussion.PercussionChord(notes,
+                                                               offset=absoluteOffset))
+            for chord in measure.chordsPerPiece[DICT_INDICES["P"]]:
+                absoluteOffset = measureNumber * 4 + chord.onset / 4
+                quarterLength = chord.duration / 4
+                notes = [makeDrumNote(pitch, absoluteOffset, quarterLength)
+                            for pitch in chord.pitches]
+                if len(notes) > 0:
+                    part.insert(m21.percussion.PercussionChord(notes,
+                                                               offset=absoluteOffset))
 
         part.makeMeasures(inPlace=True)
         part.makeRests(inPlace=True)
@@ -89,13 +100,28 @@ class Sonifier:
             score.write("midi", fp="out.midi")
 
     def _generateMeasure(self) -> None:
-        m = self.Measure()
-        for i in range(8):
-            m.addChord(5, self.Chord([42], i * 2, 1))  # Closed hi-hat
+        measure = self.Measure()
 
-        self.measure = m
-        self.measureEvents = m.asEvents()
-        self.history.append(m)
+        self._generatePawnNotes(measure)
+
+        self.measure = measure
+        self.measureEvents = measure.asEvents()
+        self.history.append(measure)
+
+    def _generatePawnNotes(self, measure: Sonifier.Measure) -> None:
+            for file in range(8):
+                whiteChord = []
+                blackChord = []
+                for rank in range(1, 7):  # Pawns can't be on the ends of board
+                    square = chess.square(file, rank)
+                    if self.board.piece_type_at(square) == chess.PAWN:
+                        if self.board.color_at(square) == chess.WHITE:
+                            whiteChord.append(DICT_PAWN_PITCHES[rank])
+                        else:
+                            blackChord.append(DICT_PAWN_PITCHES[7 - rank])
+            
+                measure.addChord(DICT_INDICES["P"], Sonifier.Chord(whiteChord, file * 2, 1))
+                measure.addChord(DICT_INDICES["p"], Sonifier.Chord(blackChord, file * 2 + 1, 1))
 
     class Chord:
         """Always exists in the context of a particular instrument."""

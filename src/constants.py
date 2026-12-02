@@ -94,9 +94,25 @@ FPS = 60
 BPM = 90  # = quarter note
 FRAMES_OF_16TH = int(1/BPM * 60 * FPS / 4)
 
+# 1:1 correspondence between pieces and their indices.
 PIECES = 12
 LIST_PIECES = ["k", "q", "r", "b", "n", "p",
                "K", "Q", "R", "B", "N", "P"]
+DICT_INDICES: dict[str, int] = {
+    "k": 0,
+    "q": 1,
+    "r": 2,
+    "b": 3,
+    "n": 4,
+    "p": 5,
+
+    "K": 6,
+    "Q": 7,
+    "R": 8,
+    "B": 9,
+    "N": 10,
+    "P": 11,
+}
 
 # White is more orchestral/acoustic, Black is more synth/electric
 DICT_INSTRUMENTS: dict[str, int] = {
@@ -129,4 +145,14 @@ DICT_CHANNELS: dict[str, int] = {
     "B": 6,
     "N": 7,
     "P": 9,  # Drum channel
+}
+
+# Map pawn rank -> drum MIDI pitch.
+DICT_PAWN_PITCHES: dict[int, int] = {
+    1: 42,  # Closed hi-hat
+    2: 37,  # Side stick
+    3: 38,  # Snare
+    4: 36,  # Kick
+    5: 45,  # Low tom
+    6: 46,  # Open hi-hat
 }
