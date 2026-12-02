@@ -143,7 +143,7 @@ class App:
                 return
     
             piece = self.board.piece_at(chess.square(square[1], 7 - square[0]))
-            if not piece:
+            if self.board.color_at(chess.square(square[1], 7 - square[0])) != self.board.turn:
                 return
     
             self.selectedSquare = square
