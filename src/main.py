@@ -45,7 +45,7 @@ class App:
             self._update()
             self._render()
             self.sonifier.tick()
-    
+
             pygame.display.flip()
             self.clock.tick(FPS)
 
@@ -62,7 +62,7 @@ class App:
 
     def _update(self) -> None:
         """Handle controls and OS-level app interactions."""
-        
+
         for event in pygame.event.get():
             match event.type:
                 case pygame.QUIT:
@@ -141,11 +141,11 @@ class App:
             square = self._squareOfPoint(mousePos)
             if not square:
                 return
-    
+
             piece = self.board.piece_at(chess.square(square[1], 7 - square[0]))
             if self.board.color_at(chess.square(square[1], 7 - square[0])) != self.board.turn:
                 return
-    
+
             self.selectedSquare = square
             self.selectedPiece = piece
         else:
@@ -315,7 +315,7 @@ class App:
         if self.board.is_game_over():
             setArrow()
             return
-        
+
         if self.selectedPiece and self.hoveredSquare:
             setHand()
             return

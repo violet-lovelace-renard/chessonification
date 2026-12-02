@@ -119,7 +119,7 @@ class Sonifier:
                             whiteChord.append(DICT_PAWN_PITCHES[rank])
                         else:
                             blackChord.append(DICT_PAWN_PITCHES[7 - rank])
-            
+
                 measure.addChord(DICT_INDICES["P"], Sonifier.Chord(whiteChord, file * 2, 1))
                 measure.addChord(DICT_INDICES["p"], Sonifier.Chord(blackChord, file * 2 + 1, 1))
 
