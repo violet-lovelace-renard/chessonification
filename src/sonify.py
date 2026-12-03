@@ -57,36 +57,29 @@ class Sonifier:
             self._generateMeasure()
 
     def export(self, text: bool=True, sheet: bool=False, midi: bool=False) -> None:
-        part = m21.stream.Part()
-        part.append(m21.clef.PercussionClef())
-        part.append(m21.meter.TimeSignature("4/4"))
-
-        instrument = m21.instrument.Instrument("Drums")
-        instrument.instrumentAbbreviation = "Drums"
-        part.append(instrument)
+        parts = self._initParts()
 
         for measureNumber, measure in enumerate(self.history):
-            for chord in measure.chordsPerPiece[DICT_INDICES["p"]]:
-                absoluteOffset = measureNumber * 4 + chord.onset / 4
-                quarterLength = chord.duration / 4
-                notes = [makeDrumNote(pitch, absoluteOffset, quarterLength)
-                         for pitch in chord.pitches]
-                if len(notes) > 0:
-                    part.insert(m21.percussion.PercussionChord(notes,
-                                                               offset=absoluteOffset))
-            for chord in measure.chordsPerPiece[DICT_INDICES["P"]]:
-                absoluteOffset = measureNumber * 4 + chord.onset / 4
-                quarterLength = chord.duration / 4
-                notes = [makeDrumNote(pitch, absoluteOffset, quarterLength)
+            for pieceIndex, piece in enumerate(LIST_PIECES):
+                # Combine drums into one part
+                part = parts[5] if pieceIndex == 11 else parts[pieceIndex]
+                if not part:
+                    continue
+
+                for chord in measure.chordsPerPiece[pieceIndex]:
+                    absoluteOffset = measureNumber * 4 + chord.onset / 4
+                    quarterLength = chord.duration / 4
+                    notes = [makeDrumNote(pitch, absoluteOffset, quarterLength)
                             for pitch in chord.pitches]
-                if len(notes) > 0:
-                    part.insert(m21.percussion.PercussionChord(notes,
-                                                               offset=absoluteOffset))
+                    if len(notes) > 0:
+                        part.insert(m21.percussion.PercussionChord(notes, offset=absoluteOffset))
 
-        part.makeMeasures(inPlace=True)
-        part.makeRests(inPlace=True)
+        partsFiltered: list[m21.stream.Part] = [part for part in parts if part]
 
-        score = m21.stream.Score([part])
+        [part.makeMeasures(inPlace=True) for part in partsFiltered]
+        [part.makeRests(inPlace=True) for part in partsFiltered]
+
+        score = m21.stream.Score(partsFiltered)
         score.makeRests(inPlace=True, fillGaps=True)
         score.insert(0, m21.metadata.Metadata())
         score.metadata.title = "Refrain of Kings"
@@ -98,6 +91,40 @@ class Sonifier:
             score.write(fp="out.xml")
         if midi:
             score.write("midi", fp="out.midi")
+
+    def _initParts(self) -> list[m21.stream.Part | None]:
+        def makePart(clef: m21.clef.Clef | None,
+                     instrumentOrNameAndAbbrev: m21.instrument.Instrument | tuple[str, str] | None)\
+                    -> m21.stream.Part | None:
+            if not clef or not instrumentOrNameAndAbbrev:
+                return None
+
+            part = m21.stream.Part()
+            part.append(clef)
+            part.append(m21.meter.TimeSignature("4/4"))
+            if isinstance(instrumentOrNameAndAbbrev , m21.instrument.Instrument):
+                part.append(instrumentOrNameAndAbbrev)
+            else:
+                instrument = m21.instrument.Instrument(instrumentOrNameAndAbbrev[0])
+                instrument.instrumentAbbreviation = instrumentOrNameAndAbbrev[1]
+                part.append(instrument)
+            return part
+
+        return [makePart(c, i) for c, i in [
+            (None, None),  # King: no instrument
+            (m21.clef.TrebleClef(), ("Lead Synth", "Ld Syn")),
+            (m21.clef.BassClef(), ("Bass Synth", "B Syn")),
+            (m21.clef.TrebleClef(), ("Choir Synth", "Ch Syn")),
+            (m21.clef.TrebleClef(), ("Sawtooth Synth", "Saw Syn")),
+            (m21.clef.PercussionClef(), ("Drums", "Drums")),
+
+            (None, None),  # King: no instrument
+            (m21.clef.TrebleClef(), m21.instrument.Trumpet()),
+            (m21.clef.BassClef(), m21.instrument.AcousticBass()),
+            (m21.clef.TrebleClef(), m21.instrument.Harp()),
+            (m21.clef.TrebleClef(), m21.instrument.Violin()),
+            (None, None)  # Shares the drum part
+        ]]
 
     def _generateMeasure(self) -> None:
         measure = self.Measure()
