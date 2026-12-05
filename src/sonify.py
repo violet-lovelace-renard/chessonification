@@ -20,8 +20,13 @@ class Sonifier:
     def __init__(self, board: chess.Board) -> None:
         midi.init()
 
-        self.ticks = 0
-        self.board = board
+        self.ticks: int = 0
+        self.board: chess.Board = board
+
+        self.whiteBishopMoves: int = 0
+        self.blackBishopMoves: int = 0
+        self.whiteBishopChord: int = 0
+        self.blackBishopChord: int = 0
 
         self.player = midi.Output(0)  # Device id 0 = the computer
         for p in LIST_PIECES:
@@ -56,23 +61,57 @@ class Sonifier:
             self.ticks = 0
             self._generateMeasure()
 
+    def notifyOfMove(self, move: chess.Move, pieceType: chess.PieceType) -> None:
+        """
+        Note: should be called *before* the move is actually played so the
+        move's player matches the current board's turn.
+        """
+
+        if pieceType == chess.BISHOP and not move.promotion:
+            if self.board.turn == chess.WHITE:
+                self.whiteBishopMoves += 1
+                distanceTraveled = chess.square_distance(move.from_square, move.to_square)
+                self.whiteBishopChord = 0 if distanceTraveled < 3 else\
+                                        1 if distanceTraveled < 5 else\
+                                        2
+            else:
+                self.blackBishopMoves += 1
+                distanceTraveled = chess.square_distance(move.from_square, move.to_square)
+                self.blackBishopChord = 0 if distanceTraveled < 3 else\
+                                        1 if distanceTraveled < 5 else\
+                                        2
+
     def export(self, text: bool=True, sheet: bool=False, midi: bool=False) -> None:
         parts = self._initParts()
 
         for measureNumber, measure in enumerate(self.history):
             for pieceIndex, piece in enumerate(LIST_PIECES):
-                # Combine drums into one part
-                part = parts[5] if pieceIndex == 11 else parts[pieceIndex]
-                if not part:
+                if piece in ["K", "k"]:
                     continue
+                
+                # Drums combiuned into one part
+                if piece in ["P", "p"]:
+                    part = parts[DICT_INDICES["p"]]
+                    assert(part)
+                    for chord in measure.chordsPerPiece[pieceIndex]:
+                        absoluteOffset = measureNumber * 4 + chord.onset / 4
+                        quarterLength = chord.duration / 4
+                        notes = [makeDrumNote(pitch, absoluteOffset, quarterLength)
+                                for pitch in chord.pitches]
+                        if len(notes) > 0:
+                            part.insert(m21.percussion.PercussionChord(notes, offset=absoluteOffset))
 
-                for chord in measure.chordsPerPiece[pieceIndex]:
-                    absoluteOffset = measureNumber * 4 + chord.onset / 4
-                    quarterLength = chord.duration / 4
-                    notes = [makeDrumNote(pitch, absoluteOffset, quarterLength)
-                            for pitch in chord.pitches]
-                    if len(notes) > 0:
-                        part.insert(m21.percussion.PercussionChord(notes, offset=absoluteOffset))
+                # All pitched instruments
+                else:
+                    part = parts[pieceIndex]
+                    assert(part)
+                    for chord in measure.chordsPerPiece[pieceIndex]:
+                        absoluteOffset = measureNumber * 4 + chord.onset / 4
+                        quarterLength = chord.duration / 4
+                        notes = [makePitchedNote(pitch, absoluteOffset, quarterLength)
+                                for pitch in chord.pitches]
+                        if len(notes) > 0:
+                            part.insert(m21.chord.Chord(notes, offset=absoluteOffset))
 
         partsFiltered: list[m21.stream.Part] = [part for part in parts if part]
 
@@ -130,6 +169,7 @@ class Sonifier:
         measure = self.Measure()
 
         self._generatePawnNotes(measure)
+        self._generateBishopNotes(measure)
 
         self.measure = measure
         self.measureEvents = measure.asEvents()
@@ -148,6 +188,26 @@ class Sonifier:
                         chord.append(DICT_PAWN_PITCHES[7 - rank])
 
             measure.addChord(DICT_INDICES["P"], Sonifier.Chord(chord, file * 2, 1))
+
+    def _generateBishopNotes(self, measure: Sonifier.Measure) -> None:
+        if self.board.turn != chess.WHITE:
+            rhythm = LIST2_BISHOP_RHYTHMS[self.whiteBishopMoves % 3]
+            arpeggio = LIST2_BISHOP_CHORDS[self.whiteBishopChord]
+            sumDuration = 0
+            for index, duration in enumerate(rhythm):
+                pitch = arpeggio[index % len(arpeggio)]
+                measure.addChord(DICT_INDICES["B"],
+                                 Sonifier.Chord([pitch], sumDuration, duration))
+                sumDuration += duration
+        else:
+            rhythm = LIST2_BISHOP_RHYTHMS[self.blackBishopMoves % 3]
+            arpeggio = LIST2_BISHOP_CHORDS[self.blackBishopChord]
+            sumDuration = 0
+            for index, duration in enumerate(rhythm):
+                pitch = arpeggio[index % len(arpeggio)]
+                measure.addChord(DICT_INDICES["b"],
+                                 Sonifier.Chord([pitch], sumDuration, duration))
+                sumDuration += duration
 
     class Chord:
         """Always exists in the context of a particular instrument."""
