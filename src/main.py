@@ -127,8 +127,8 @@ class App:
             choices = [chess.QUEEN, chess.ROOK, chess.BISHOP, chess.KNIGHT]
 
             assert(self.selectedSquare)
-            tryMovePromote = chess.Move(from_square=self._chessSquareOfPoint(self.selectedSquare),
-                                        to_square=self._chessSquareOfPoint(square),
+            tryMovePromote = chess.Move(from_square=self._chessSquareOfRowCol(self.selectedSquare),
+                                        to_square=self._chessSquareOfRowCol(square),
                                         promotion=choices[choice])
             self.board.push(tryMovePromote)
 
@@ -155,10 +155,10 @@ class App:
                 self.selectedPiece = None
                 return
 
-            tryMove = chess.Move(from_square=self._chessSquareOfPoint(self.selectedSquare),
-                                 to_square=self._chessSquareOfPoint(square))
-            tryMovePromote = chess.Move(from_square=self._chessSquareOfPoint(self.selectedSquare),
-                                        to_square=self._chessSquareOfPoint(square),
+            tryMove = chess.Move(from_square=self._chessSquareOfRowCol(self.selectedSquare),
+                                 to_square=self._chessSquareOfRowCol(square))
+            tryMovePromote = chess.Move(from_square=self._chessSquareOfRowCol(self.selectedSquare),
+                                        to_square=self._chessSquareOfRowCol(square),
                                         promotion=chess.QUEEN)
             if self.board.is_legal(tryMove):
                 self.board.push(tryMove)
@@ -174,7 +174,7 @@ class App:
     def _getPieceAt(self, rowCol: tuple[int, int]) -> chess.Piece | None:
         return self.board.piece_at(chess.square(rowCol[1], 7 - rowCol[0]))
 
-    def _chessSquareOfPoint(self, rowCol: tuple[int, int]) -> chess.Square:
+    def _chessSquareOfRowCol(self, rowCol: tuple[int, int]) -> chess.Square:
         r, c = rowCol
         return chess.square(rank_index=7 - r, file_index=c)
 
