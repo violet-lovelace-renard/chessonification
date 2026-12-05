@@ -117,17 +117,17 @@ DICT_INDICES: dict[str, int] = {
 # White is more orchestral/acoustic, Black is more synth/electric
 DICT_INSTRUMENTS: dict[str, int] = {
     "k": 0,   # No actual instrument
-    "q": 86,  # Synth lead (voice)
-    "r": 40,  # Synth bass 2 (Yamaha DX7)
-    "b": 92,  # Synth pad 4 (choir)
-    "n": 82,  # Synth lead 2 (sawtooth)
+    "q": 85,  # Synth lead (voice)
+    "r": 39,  # Synth bass 2 (Yamaha DX7)
+    "b": 91,  # Synth pad 4 (choir)
+    "n": 81,  # Synth lead 2 (sawtooth)
     "p": 0,   # No actual instrument (drum channel)
 
     "K": 0,   # No actual instrument
-    "Q": 57,  # Trumpet
-    "R": 33,  # Acoustic bass
-    "B": 47,  # Orchestral harp
-    "N": 41,  # Violin
+    "Q": 56,  # Trumpet
+    "R": 32,  # Acoustic bass
+    "B": 46,  # Orchestral harp
+    "N": 40,  # Violin
     "P": 0,   # No actual instrument (drum channel)
 }
 
