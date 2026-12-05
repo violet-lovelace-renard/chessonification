@@ -50,3 +50,7 @@ noteMakerOfPitch = {
 
 def makeDrumNote(pitch: int, offset: float, duration: float) -> m21.note.Unpitched:
     return noteMakerOfPitch[pitch](offset, duration)
+
+
+def makePitchedNote(pitch: int, offset: float, duration: float) -> m21.note.Note:
+    return m21.note.Note(pitch=pitch, quarterLength=duration, offset=offset)
