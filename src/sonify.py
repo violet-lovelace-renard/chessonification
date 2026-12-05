@@ -137,18 +137,17 @@ class Sonifier:
 
     def _generatePawnNotes(self, measure: Sonifier.Measure) -> None:
         for file in range(8):
-            whiteChord = []
-            blackChord = []
+            chord = []
             for rank in range(1, 7):  # Pawns can't be on the ends of board
                 square = chess.square(file, rank)
-                if self.board.piece_type_at(square) == chess.PAWN:
+                if self.board.piece_type_at(square) == chess.PAWN and\
+                        self.board.color_at(square) != self.board.turn:
                     if self.board.color_at(square) == chess.WHITE:
-                        whiteChord.append(DICT_PAWN_PITCHES[rank])
+                        chord.append(DICT_PAWN_PITCHES[rank])
                     else:
-                        blackChord.append(DICT_PAWN_PITCHES[7 - rank])
+                        chord.append(DICT_PAWN_PITCHES[7 - rank])
 
-            measure.addChord(DICT_INDICES["P"], Sonifier.Chord(whiteChord, file * 2, 1))
-            measure.addChord(DICT_INDICES["p"], Sonifier.Chord(blackChord, file * 2 + 1, 1))
+            measure.addChord(DICT_INDICES["P"], Sonifier.Chord(chord, file * 2, 1))
 
     class Chord:
         """Always exists in the context of a particular instrument."""
