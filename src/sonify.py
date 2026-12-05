@@ -20,8 +20,13 @@ class Sonifier:
     def __init__(self, board: chess.Board) -> None:
         midi.init()
 
-        self.ticks = 0
-        self.board = board
+        self.ticks: int = 0
+        self.board: chess.Board = board
+
+        self.whiteBishopMoves: int = 0
+        self.blackBishopMoves: int = 0
+        self.whiteBishopChord: int = 0
+        self.blackBishopChord: int = 0
 
         self.player = midi.Output(0)  # Device id 0 = the computer
         for p in LIST_PIECES:
@@ -55,6 +60,26 @@ class Sonifier:
 
             self.ticks = 0
             self._generateMeasure()
+
+    def notifyOfMove(self, move: chess.Move, pieceType: chess.PieceType) -> None:
+        """
+        Note: should be called *before* the move is actually played so the
+        move's player matches the current board's turn.
+        """
+
+        if pieceType == chess.BISHOP and not move.promotion:
+            if self.board.turn == chess.WHITE:
+                self.whiteBishopMoves += 1
+                distanceTraveled = chess.square_distance(move.from_square, move.to_square)
+                self.whiteBishopChord = 0 if distanceTraveled < 3 else\
+                                        1 if distanceTraveled < 5 else\
+                                        2
+            else:
+                self.blackBishopMoves += 1
+                distanceTraveled = chess.square_distance(move.from_square, move.to_square)
+                self.blackBishopChord = 0 if distanceTraveled < 3 else\
+                                        1 if distanceTraveled < 5 else\
+                                        2
 
     def export(self, text: bool=True, sheet: bool=False, midi: bool=False) -> None:
         parts = self._initParts()
@@ -130,6 +155,7 @@ class Sonifier:
         measure = self.Measure()
 
         self._generatePawnNotes(measure)
+        self._generateBishopNotes(measure)
 
         self.measure = measure
         self.measureEvents = measure.asEvents()
@@ -148,6 +174,9 @@ class Sonifier:
                         chord.append(DICT_PAWN_PITCHES[7 - rank])
 
             measure.addChord(DICT_INDICES["P"], Sonifier.Chord(chord, file * 2, 1))
+
+    def _generateBishopNotes(self, measure: Sonifier.Measure) -> None:
+        pass
 
     class Chord:
         """Always exists in the context of a particular instrument."""

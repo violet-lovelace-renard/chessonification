@@ -156,3 +156,17 @@ DICT_PAWN_PITCHES: dict[int, int] = {
     5: 45,  # Low tom
     6: 46,  # Open hi-hat
 }
+
+# In 16th-durations.
+LIST2_BISHOP_RHYTHMS = [
+    [2, 2, 4, 2, 2, 4],
+    [4, 2, 2, 4, 2, 2],
+    [8, 4, 4],
+    [4, 4, 8],
+]
+
+LIST2_BISHOP_CHORDS = [
+    [60, 64, 67],  # I
+    [65, 69, 72],  # IV
+    [67, 71, 74],  # V
+]

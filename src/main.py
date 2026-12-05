@@ -130,6 +130,7 @@ class App:
             tryMovePromote = chess.Move(from_square=self._chessSquareOfRowCol(self.selectedSquare),
                                         to_square=self._chessSquareOfRowCol(square),
                                         promotion=choices[choice])
+            self.sonifier.notifyOfMove(tryMovePromote, choices[choice])
             self.board.push(tryMovePromote)
 
             self.selectedSquare = None
@@ -137,7 +138,7 @@ class App:
             self.promoteMenu = None
             return
 
-        if not self.selectedSquare:
+        if not self.selectedSquare or not self.selectedPiece:
             square = self._squareOfPoint(mousePos)
             if not square:
                 return
@@ -161,6 +162,7 @@ class App:
                                         to_square=self._chessSquareOfRowCol(square),
                                         promotion=chess.QUEEN)
             if self.board.is_legal(tryMove):
+                self.sonifier.notifyOfMove(tryMove, self.selectedPiece.piece_type)
                 self.board.push(tryMove)
             # Easiest way to check if a promoting move is legal, since normal
             # movement of pawn to 8th rank is illegal.
