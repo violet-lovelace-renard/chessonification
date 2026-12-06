@@ -170,6 +170,7 @@ class Sonifier:
 
         self._generatePawnNotes(measure)
         self._generateBishopNotes(measure)
+        self._generateRookNotes(measure)
 
         self.measure = measure
         self.measureEvents = measure.asEvents()
@@ -208,6 +209,31 @@ class Sonifier:
                 measure.addChord(DICT_INDICES["b"],
                                  Sonifier.Chord([pitch], sumDuration, duration))
                 sumDuration += duration
+
+    def _generateRookNotes(self, measure: Sonifier.Measure) -> None:
+        pieceIndex = DICT_INDICES["R"] if self.board.turn != chess.WHITE\
+                else DICT_INDICES["r"]
+
+        rooks = self.board.pieces(chess.ROOK, not self.board.turn)
+        if len(rooks) == 0:
+            return
+
+        square0 = list(rooks)[0]
+        rank0 = chess.square_rank(square0) if self.board.turn != chess.WHITE\
+                else 7 - chess.square_rank(square0)
+
+        measure.addChord(pieceIndex, Sonifier.Chord([LIST_ROOK_PITCHES[rank0]], 0, 4))
+        measure.addChord(pieceIndex, Sonifier.Chord([LIST_ROOK_PITCHES[rank0]], 8, 4))
+
+        if len(rooks) == 1:
+            return
+
+        square1 = list(rooks)[1]
+        rank1 = chess.square_rank(square1) if self.board.turn != chess.WHITE\
+                else 7 - chess.square_rank(square1)
+
+        measure.addChord(pieceIndex, Sonifier.Chord([LIST_ROOK_PITCHES[rank1]], 4, 4))
+        measure.addChord(pieceIndex, Sonifier.Chord([LIST_ROOK_PITCHES[rank1]], 12, 4))
 
     class Chord:
         """Always exists in the context of a particular instrument."""
