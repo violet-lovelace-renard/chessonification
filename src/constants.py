@@ -170,3 +170,9 @@ LIST2_BISHOP_CHORDS = [
     [65, 69, 72],  # IV
     [67, 71, 74],  # V
 ]
+
+# Map rank -> scale degree (C3 major)
+LIST_ROOK_PITCHES = [
+    48, 52, 55, 59,
+    48, 52, 55, 59,
+]
