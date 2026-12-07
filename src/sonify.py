@@ -115,11 +115,12 @@ class Sonifier:
 
         partsFiltered: list[m21.stream.Part] = [part for part in parts if part]
 
-        [part.makeMeasures(inPlace=True) for part in partsFiltered]
-        [part.makeRests(inPlace=True) for part in partsFiltered]
+        [part.makeMeasures(inPlace=True, refStreamOrTimeRange=parts[DICT_INDICES["p"]])
+                for part in partsFiltered]
+        [part.makeRests(inPlace=True, refStreamOrTimeRange=parts[DICT_INDICES["p"]])
+                for part in partsFiltered]
 
         score = m21.stream.Score(partsFiltered)
-        score.makeRests(inPlace=True, fillGaps=True)
         score.insert(0, m21.metadata.Metadata())
         score.metadata.title = "Refrain of Kings"
         score.metadata.composer = "Anne, Gabriel, and Violet"
