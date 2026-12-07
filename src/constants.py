@@ -176,3 +176,11 @@ LIST_ROOK_PITCHES = [
     48, 52, 55, 59,
     48, 52, 55, 59,
 ]
+
+LIST_KNIGHT_PITCHES = [
+    60, 62, 64, 65, 67, 69, 71, 72,
+]
+
+LIST_KNIGHT_RHYTHM = [
+    3, 1, 1, 3, 3, 1, 1, 3,
+]

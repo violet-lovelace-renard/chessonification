@@ -5,11 +5,14 @@ Usage:
     from sonify import Sonifier
 """
 
+import random
+
 import chess
 import music21 as m21
 from pygame import midi
 
 from constants import *
+from harmony import INITIAL_HARMONY, modulate, resolve_pitch
 from m21helper import *
 
 class Sonifier:
@@ -22,11 +25,24 @@ class Sonifier:
 
         self.ticks: int = 0
         self.board: chess.Board = board
+        self.pendingHarmony = INITIAL_HARMONY
 
         self.whiteBishopMoves: int = 0
         self.blackBishopMoves: int = 0
         self.whiteBishopChord: int = 0
         self.blackBishopChord: int = 0
+
+        primary = random.sample(range(8), 8)
+        inverted = [7 - degree for degree in primary]
+        self.knightRows = {
+            "P": primary,
+            "I": inverted,
+            "R": primary[::-1],
+            "IR": inverted[::-1],
+        }
+        self.knightForm: str = "P"
+        self.activeKnightSquare: chess.Square | None = None
+        self.activeKnightColor: chess.Color | None = None
 
         self.player = midi.Output(0)  # Device id 0 = the computer
         for p in LIST_PIECES:
@@ -67,6 +83,13 @@ class Sonifier:
         move's player matches the current board's turn.
         """
 
+        if pieceType == chess.KING:
+            dx = chess.square_file(move.to_square) - chess.square_file(move.from_square)
+            dy = chess.square_rank(move.to_square) - chess.square_rank(move.from_square)
+            if self.board.turn == chess.BLACK:
+                dx, dy = -dx, -dy
+            self.pendingHarmony = modulate(self.pendingHarmony, dx, dy)
+
         if pieceType == chess.BISHOP and not move.promotion:
             if self.board.turn == chess.WHITE:
                 self.whiteBishopMoves += 1
@@ -80,6 +103,27 @@ class Sonifier:
                 self.blackBishopChord = 0 if distanceTraveled < 3 else\
                                         1 if distanceTraveled < 5 else\
                                         2
+
+        # Stop the active knight if it is captured.
+        if move.to_square == self.activeKnightSquare:
+            self.activeKnightSquare = None
+            self.activeKnightColor = None
+
+        if pieceType == chess.KNIGHT and not move.promotion:
+            dx = chess.square_file(move.to_square) - chess.square_file(move.from_square)
+            dy = chess.square_rank(move.to_square) - chess.square_rank(move.from_square)
+
+            if dx == 2:
+                self.knightForm = "P"
+            elif dy == 2:
+                self.knightForm = "I"
+            elif dx == -2:
+                self.knightForm = "IR"
+            elif dy == -2:
+                self.knightForm = "R"
+
+            self.activeKnightSquare = move.to_square
+            self.activeKnightColor = self.board.turn
 
     def export(self, text: bool=True, sheet: bool=False, midi: bool=False) -> None:
         parts = self._initParts()
@@ -171,6 +215,7 @@ class Sonifier:
         self._generatePawnNotes(measure)
         self._generateBishopNotes(measure)
         self._generateRookNotes(measure)
+        self._generateKnightNotes(measure)
 
         self.measure = measure
         self.measureEvents = measure.asEvents()
@@ -196,7 +241,7 @@ class Sonifier:
             arpeggio = LIST2_BISHOP_CHORDS[self.whiteBishopChord]
             sumDuration = 0
             for index, duration in enumerate(rhythm):
-                pitch = arpeggio[index % len(arpeggio)]
+                pitch = resolve_pitch(arpeggio[index % len(arpeggio)], self.pendingHarmony)
                 measure.addChord(DICT_INDICES["B"],
                                  Sonifier.Chord([pitch], sumDuration, duration))
                 sumDuration += duration
@@ -205,7 +250,7 @@ class Sonifier:
             arpeggio = LIST2_BISHOP_CHORDS[self.blackBishopChord]
             sumDuration = 0
             for index, duration in enumerate(rhythm):
-                pitch = arpeggio[index % len(arpeggio)]
+                pitch = resolve_pitch(arpeggio[index % len(arpeggio)], self.pendingHarmony)
                 measure.addChord(DICT_INDICES["b"],
                                  Sonifier.Chord([pitch], sumDuration, duration))
                 sumDuration += duration
@@ -222,8 +267,9 @@ class Sonifier:
         rank0 = chess.square_rank(square0) if self.board.turn != chess.WHITE\
                 else 7 - chess.square_rank(square0)
 
-        measure.addChord(pieceIndex, Sonifier.Chord([LIST_ROOK_PITCHES[rank0]], 0, 4))
-        measure.addChord(pieceIndex, Sonifier.Chord([LIST_ROOK_PITCHES[rank0]], 8, 4))
+        pitch0 = resolve_pitch(LIST_ROOK_PITCHES[rank0], self.pendingHarmony)
+        measure.addChord(pieceIndex, Sonifier.Chord([pitch0], 0, 4))
+        measure.addChord(pieceIndex, Sonifier.Chord([pitch0], 8, 4))
 
         if len(rooks) == 1:
             return
@@ -232,8 +278,27 @@ class Sonifier:
         rank1 = chess.square_rank(square1) if self.board.turn != chess.WHITE\
                 else 7 - chess.square_rank(square1)
 
-        measure.addChord(pieceIndex, Sonifier.Chord([LIST_ROOK_PITCHES[rank1]], 4, 4))
-        measure.addChord(pieceIndex, Sonifier.Chord([LIST_ROOK_PITCHES[rank1]], 12, 4))
+        pitch1 = resolve_pitch(LIST_ROOK_PITCHES[rank1], self.pendingHarmony)
+        measure.addChord(pieceIndex, Sonifier.Chord([pitch1], 4, 4))
+        measure.addChord(pieceIndex, Sonifier.Chord([pitch1], 12, 4))
+
+    def _generateKnightNotes(self, measure: Sonifier.Measure) -> None:
+        if self.activeKnightSquare is None:
+            return
+
+        piece = self.board.piece_at(self.activeKnightSquare)
+        if piece is None or piece.piece_type != chess.KNIGHT or\
+                piece.color != self.activeKnightColor:
+            return
+
+        pieceIndex = DICT_INDICES[piece.symbol()]
+        row = self.knightRows[self.knightForm]
+        sumDuration = 0
+        for degree, duration in zip(row, LIST_KNIGHT_RHYTHM):
+            pitch = resolve_pitch(LIST_KNIGHT_PITCHES[degree], self.pendingHarmony)
+            measure.addChord(pieceIndex,
+                             Sonifier.Chord([pitch], sumDuration, duration))
+            sumDuration += duration
 
     class Chord:
         """Always exists in the context of a particular instrument."""
