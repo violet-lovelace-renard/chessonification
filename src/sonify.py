@@ -133,7 +133,7 @@ class Sonifier:
                 if piece in ["K", "k"]:
                     continue
                 
-                # Drums combiuned into one part
+                # Drums combined into one part
                 if piece in ["P", "p"]:
                     part = parts[DICT_INDICES["p"]]
                     assert(part)
@@ -159,11 +159,12 @@ class Sonifier:
 
         partsFiltered: list[m21.stream.Part] = [part for part in parts if part]
 
-        [part.makeMeasures(inPlace=True) for part in partsFiltered]
-        [part.makeRests(inPlace=True) for part in partsFiltered]
+        [part.makeMeasures(inPlace=True, refStreamOrTimeRange=parts[DICT_INDICES["p"]])
+                for part in partsFiltered]
+        [part.makeRests(inPlace=True, refStreamOrTimeRange=parts[DICT_INDICES["p"]])
+                for part in partsFiltered]
 
         score = m21.stream.Score(partsFiltered)
-        score.makeRests(inPlace=True, fillGaps=True)
         score.insert(0, m21.metadata.Metadata())
         score.metadata.title = "Refrain of Kings"
         score.metadata.composer = "Anne, Gabriel, and Violet"
@@ -177,29 +178,32 @@ class Sonifier:
 
     def _initParts(self) -> list[m21.stream.Part | None]:
         def makePart(clef: m21.clef.Clef | None,
-                     instrumentOrNameAndAbbrev: m21.instrument.Instrument | tuple[str, str] | None)\
-                    -> m21.stream.Part | None:
-            if not clef or not instrumentOrNameAndAbbrev:
+                     instrumentOrNameAbbreviationProgram:\
+                            m21.instrument.Instrument | tuple[str, str, int | None])\
+                -> m21.stream.Part | None:
+            if not clef or not instrumentOrNameAbbreviationProgram:
                 return None
 
             part = m21.stream.Part()
             part.append(clef)
             part.append(m21.meter.TimeSignature("4/4"))
-            if isinstance(instrumentOrNameAndAbbrev , m21.instrument.Instrument):
-                part.append(instrumentOrNameAndAbbrev)
+            if isinstance(instrumentOrNameAbbreviationProgram, m21.instrument.Instrument):
+                part.append(instrumentOrNameAbbreviationProgram)
             else:
-                instrument = m21.instrument.Instrument(instrumentOrNameAndAbbrev[0])
-                instrument.instrumentAbbreviation = instrumentOrNameAndAbbrev[1]
+                instrument = m21.instrument.Instrument(instrumentOrNameAbbreviationProgram[0])
+                instrument.instrumentAbbreviation = instrumentOrNameAbbreviationProgram[1]
+                instrument.midiProgram = instrumentOrNameAbbreviationProgram[2]
                 part.append(instrument)
+            part.append(m21.tempo.MetronomeMark(90))
             return part
 
         return [makePart(c, i) for c, i in [
             (None, None),  # King: no instrument
-            (m21.clef.TrebleClef(), ("Lead Synth", "Ld Syn")),
-            (m21.clef.BassClef(), ("Bass Synth", "B Syn")),
-            (m21.clef.TrebleClef(), ("Choir Synth", "Ch Syn")),
-            (m21.clef.TrebleClef(), ("Sawtooth Synth", "Saw Syn")),
-            (m21.clef.PercussionClef(), ("Drums", "Drums")),
+            (m21.clef.TrebleClef(), ("Lead Synth", "Ld Syn", 85)),
+            (m21.clef.BassClef(), ("Bass Synth", "B Syn", 39)),
+            (m21.clef.TrebleClef(), ("Choir Synth", "Ch Syn", 91)),
+            (m21.clef.TrebleClef(), ("Sawtooth Synth", "Saw Syn", 81)),
+            (m21.clef.PercussionClef(), ("Drums", "Drums", None)),
 
             (None, None),  # King: no instrument
             (m21.clef.TrebleClef(), m21.instrument.Trumpet()),
