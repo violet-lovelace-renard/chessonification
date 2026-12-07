@@ -89,7 +89,7 @@ class Sonifier:
                 if piece in ["K", "k"]:
                     continue
                 
-                # Drums combiuned into one part
+                # Drums combined into one part
                 if piece in ["P", "p"]:
                     part = parts[DICT_INDICES["p"]]
                     assert(part)
