@@ -216,10 +216,12 @@ class Sonifier:
     def _generateMeasure(self) -> None:
         measure = self.Measure()
 
-        self._generatePawnNotes(measure)
-        self._generateBishopNotes(measure)
-        self._generateRookNotes(measure)
-        self._generateKnightNotes(measure)
+        if not self.board.is_game_over():
+            self._generatePawnNotes(measure)
+            self._generateBishopNotes(measure)
+            self._generateRookNotes(measure)
+            self._generateKnightNotes(measure)
+            self._generateQueenNotes(measure)
 
         self.measure = measure
         self.measureEvents = measure.asEvents()
