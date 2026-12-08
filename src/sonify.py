@@ -306,6 +306,38 @@ class Sonifier:
                              Sonifier.Chord([pitch], sumDuration, duration))
             sumDuration += duration
 
+    def _generateQueenNotes(self, measure: Sonifier.Measure) -> None:
+        pieceIndex = DICT_INDICES["Q"] if self.board.turn != chess.WHITE\
+                else DICT_INDICES["q"]
+
+        queens = self.board.pieces(chess.QUEEN, not self.board.turn)
+        if len(queens) == 0:
+            return
+
+        queen = list(queens)[0]
+        rank = chess.square_rank(queen) if self.board.turn != chess.WHITE\
+                else 7 - chess.square_rank(queen)
+        file = chess.square_file(queen) if self.board.turn != chess.WHITE\
+                else 7 - chess.square_file(queen)
+
+        pitch = resolve_pitch(60 + rank + file, self.pendingHarmony)
+        currentSixteenth = 0
+        previousDurationIndex = 0
+
+        while currentSixteenth < 16:
+            weights = LIST2_QUEEN_RHYTHM_WEIGHTS[previousDurationIndex][:]
+            for i, duration in enumerate(LIST_QUEEN_RHYTHM_DURATIONS):
+                if duration + currentSixteenth > 16:
+                    weights[i] = 0
+
+            durationIndex = random.choices(range(3), weights)[0]
+            duration = LIST_QUEEN_RHYTHM_DURATIONS[durationIndex]
+        
+            measure.addChord(pieceIndex, Sonifier.Chord([pitch], currentSixteenth, duration))
+            currentSixteenth += duration
+            previousDurationIndex = durationIndex
+            pitch += random.choices(LIST_QUEEN_INTERVALS, LIST_QUEEN_INTERVAL_WEIGHTS)[0]
+
     class Chord:
         """Always exists in the context of a particular instrument."""
 

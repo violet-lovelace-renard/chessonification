@@ -184,3 +184,21 @@ LIST_KNIGHT_PITCHES = [
 LIST_KNIGHT_RHYTHM = [
     3, 1, 1, 3, 3, 1, 1, 3,
 ]
+
+LIST_QUEEN_RHYTHM_DURATIONS = [
+    4, 2, 1  # Quarter, eighth, sixteenth note durations
+]
+
+LIST2_QUEEN_RHYTHM_WEIGHTS = [
+    [.4,  .45, .15],
+    [.35, .45, .2],
+    [.25, .45, .3]
+]
+
+LIST_QUEEN_INTERVALS = [
+    -2, -1, +0, +1, +2
+]
+
+LIST_QUEEN_INTERVAL_WEIGHTS = [
+    .1, .3, .2, .3, .1
+]
