@@ -12,7 +12,7 @@ import music21 as m21
 from pygame import midi
 
 from constants import *
-from harmony import INITIAL_HARMONY, modulate, resolve_pitch
+from harmony import INITIAL_HARMONY, modulate, MODES, resolve_pitch
 from m21helper import *
 
 class Sonifier:
@@ -320,7 +320,8 @@ class Sonifier:
         file = chess.square_file(queen) if self.board.turn != chess.WHITE\
                 else 7 - chess.square_file(queen)
 
-        pitch = resolve_pitch(60 + rank + file, self.pendingHarmony)
+        pitch = resolve_pitch(60 + MODES["ionian"][(rank + file) % 7],
+                              self.pendingHarmony)
         currentSixteenth = 0
         previousDurationIndex = 0
 
