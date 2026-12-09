@@ -9,11 +9,19 @@ from __future__ import annotations
 
 import chess
 import chess.pgn
-import pygame
 import sys
+from typing import TYPE_CHECKING
 
+if "-p" not in sys.argv:
+    import pygame
+    from constants import *
+
+if TYPE_CHECKING:
+    import pygame
+    from constants import *
+
+from music_constants import FRAMES_OF_16TH
 from sonify import Sonifier
-from constants import *
 
 class App:
     """
@@ -362,7 +370,26 @@ def main() -> None:
 
     path = sys.argv[sys.argv.index("-p") + 1] if "-p" in sys.argv\
             else None
-    App(path).mainloop().export(text, sheet, midi).close()
+    if path:
+        with open(path) as pgn_file:
+            game = chess.pgn.read_game(pgn_file)
+        if game is None:
+            raise ValueError(f"No PGN game found in {path}")
+
+        board = game.board()
+        sonifier = Sonifier(board, midi_output=False)
+        ticks_per_measure = FRAMES_OF_16TH * 16
+        for move in game.mainline_moves():
+            for _ in range(ticks_per_measure - 1):
+                sonifier.tick()
+            piece = board.piece_at(move.from_square)
+            assert piece is not None
+            sonifier.notifyOfMove(move, piece.piece_type)
+            board.push(move)
+            sonifier.tick()
+        sonifier.export(text, sheet, midi)
+    else:
+        App(None).mainloop().export(text, sheet, midi).close()
 
 if __name__ == "__main__":
     main()

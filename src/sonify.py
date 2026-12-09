@@ -11,9 +11,8 @@ import random
 
 import chess
 import music21 as m21
-from pygame import midi
 
-from constants import *
+from music_constants import *
 from harmony import INITIAL_HARMONY, modulate, MODES, resolve_pitch
 from m21helper import *
 
@@ -22,9 +21,7 @@ class Sonifier:
     Class providing sonification methods.
     """
 
-    def __init__(self, board: chess.Board) -> None:
-        midi.init()
-
+    def __init__(self, board: chess.Board, midi_output: bool = True) -> None:
         self.ticks: int = 0
         self.board: chess.Board = board
         self.pendingHarmony = INITIAL_HARMONY
@@ -46,9 +43,14 @@ class Sonifier:
         self.activeKnightSquare: chess.Square | None = None
         self.activeKnightColor: chess.Color | None = None
 
-        self.player = midi.Output(0)  # Device id 0 = the computer
-        for p in LIST_PIECES:
-            self.player.set_instrument(DICT_INSTRUMENTS[p], DICT_CHANNELS[p])
+        self.player = None
+        if midi_output:
+            from pygame import midi
+
+            midi.init()
+            self.player = midi.Output(0)  # Device id 0 = the computer
+            for p in LIST_PIECES:
+                self.player.set_instrument(DICT_INSTRUMENTS[p], DICT_CHANNELS[p])
 
         self.measure: Sonifier.Measure
         self.measureEvents: list[list[Sonifier.Event]]
@@ -60,7 +62,7 @@ class Sonifier:
         sixteenth = self.ticks // FRAMES_OF_16TH
         subsixteenth = self.ticks % FRAMES_OF_16TH
 
-        if subsixteenth == 0:
+        if self.player is not None and subsixteenth == 0:
             for event in self.measureEvents[sixteenth]:
                 channel = DICT_CHANNELS[LIST_PIECES[event.pieceIndex]]
                 if event.isOnset:
@@ -72,9 +74,10 @@ class Sonifier:
 
         # When done with this measure, end all notes and generate the next one
         if self.ticks == FRAMES_OF_16TH * 16:
-            for event in self.measureEvents[-1]:
-                channel = DICT_CHANNELS[LIST_PIECES[event.pieceIndex]]
-                self.player.note_off(event.pitch, 127, channel)
+            if self.player is not None:
+                for event in self.measureEvents[-1]:
+                    channel = DICT_CHANNELS[LIST_PIECES[event.pieceIndex]]
+                    self.player.note_off(event.pitch, 127, channel)
 
             self.ticks = 0
             self._generateMeasure()
