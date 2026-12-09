@@ -5,6 +5,8 @@ Usage:
     from sonify import Sonifier
 """
 
+from __future__ import annotations
+
 import random
 
 import chess

@@ -5,6 +5,8 @@ Usage:
     python main.py
 """
 
+from __future__ import annotations
+
 import chess
 import chess.pgn
 import pygame
