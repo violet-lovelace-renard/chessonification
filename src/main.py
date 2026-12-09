@@ -6,6 +6,7 @@ Usage:
 """
 
 import chess
+import chess.pgn
 import pygame
 import sys
 
@@ -18,9 +19,18 @@ class App:
     etc.).
     """
 
-    def __init__(self):
+    def __init__(self, path: str | None):
         """Create a new app instance."""
         pygame.init()
+
+        self.followingGame: chess.pgn.Game | None = None
+        self.followingMoves: list[chess.Move] = []
+        if path:
+            with open(path) as f:
+                self.followingGame = chess.pgn.read_game(f)
+                if self.followingGame:
+                    self.followingMoves = [move for move in\
+                                           self.followingGame.mainline_moves()]
 
         self.running: bool = False
         self.screen: pygame.Surface = pygame.display.set_mode(flags=pygame.FULLSCREEN)
@@ -44,6 +54,17 @@ class App:
         while self.running:
             self._update()
             self._render()
+
+            if self.followingGame and self.sonifier.ticks == FRAMES_OF_16TH * 16 - 1:
+                if not self.followingMoves:
+                    self.running = False
+                else:
+                    piece = self.board.piece_at(self.followingMoves[0].from_square)
+                    assert(piece)
+                    self.sonifier.notifyOfMove(self.followingMoves[0],
+                                               piece.piece_type)
+                    self.board.push(self.followingMoves[0])
+                    self.followingMoves.pop(0)
             self.sonifier.tick()
 
             pygame.display.flip()
@@ -337,7 +358,9 @@ def main() -> None:
     sheet = "-s" in sys.argv
     midi = "-m" in sys.argv
 
-    App().mainloop().export(text, sheet, midi).close()
+    path = sys.argv[sys.argv.index("-p") + 1] if "-p" in sys.argv\
+            else None
+    App(path).mainloop().export(text, sheet, midi).close()
 
 if __name__ == "__main__":
     main()
